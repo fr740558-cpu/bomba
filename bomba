@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1b102
+<title>Bomba Bahiana</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;font-family:Segoe UI,Roboto,sans-serif;background:#1b1020;color:#fff}
+header{padding:12px 16px;background:#2a1831}
+h1{margin:0 0 6px;font-size:20px;color:#ffb000}
+input{padding:12px;border:0;border-radius:20px;font-size:16px;min-width:0;flex:1}
+button{padding:10px 14px;border:0;border-radius:20px;background:#ff5a1f;color:#fff;font-size:15px;cursor:pointer}
+.linha{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#amigos{display:flex;gap:8px;overflow-x:auto;padding:8px 16px;min-height:54px}
+#amigos button{background:#3b2745;white-space:nowrap}
+#amigos button.ativo{background:#ffb000;color:#000}
+#videos{display:none;position:relative;background:#000;height:45dvh}
+#longe{width:100%;height:100%;object-fit:contain}
+#eu{position:absolute;right:8px;bottom:8px;width:28%;max-width:160px;border-radius:10px;background:#333}
+#controles{display:none;justify-content:center;padding:8px}
+#msgs{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.m{padding:8px 12px;border-radius:14px;background:#3b2745;align-self:flex-start;max-width:80%;overflow-wrap:anywhere}
+.m.minha{background:#ff5a1f;align-self:flex-end}
+form{display:flex;gap:8px;padding:10px 16px}
+</style>
+</head>
+<body>
+<header>
+<h1>&#128163; Bomba Bahiana</h1>
+<div class="linha"><span>Seu c&#243;digo: <b id="meu">...</b></span><button id="copiar">Copiar</button><button id="add">+ Amigo</button></div>
+<small id="status">Conectando...</small>
+</header>
+<div id="amigos"></div>
+<div id="videos"><video id="longe" autoplay playsinline></video><video id="eu" autoplay playsinline muted></video></div>
+<div id="controles" class="linha">
+<button id="mic">Mutar</button><button id="tela">Compartilhar tela</button><button id="desligar">Desligar</button>
+</div>
+<div class="linha" style="padding:0 16px"><button id="ligar">&#128222; Ligar</button></div>
+<div id="msgs"></div>
+<form id="form"><input id="texto" placeholder="Manda a braba..." autocomplete="off"><button>Enviar</button></form>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const ler=(k,p)=>{try{return JSON.parse(localStorage.getItem(k))??p}catch(e){return p}};
+const salvar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const novoCodigo=()=>'bb-'+Math.random().toString(36).slice(2,8);
+const meuId=ler('bb_id',null)||novoCodigo(); salvar('bb_id',meuId);
+const meuNome=ler('bb_nome',null)||(prompt('Qual seu apelido?')||'Sem nome').slice(0,20); salvar('bb_nome',meuNome);
+let amigos=ler('bb_amigos',{}), atual=null, chamada=null, local=null, camera=null;
+const conexoes={}, historico={};
+$('meu').textContent=meuId;
+
+const peer=new Peer(meuId,window.BB_SERVIDOR);
+peer.on('open',()=>$('status').textContent='Online como '+meuNome);
+peer.on('disconnected',()=>{$('status').textContent='Reconectando...';setTimeout(()=>{if(!peer.destroyed)peer.reconnect()},3000)});
+peer.on('error',e=>$('status').textContent=e.type==='peer-unavailable'?'Amigo offline':'Erro: '+e.type);
+peer.on('connection',ligarFio);
+
+function desenharAmigos(){
+  $('amigos').textContent='';
+  for(const [id,nome] of Object.entries(amigos)){
+    const b=document.createElement('button');
+    b.textContent=(conexoes[id]?.open?'\u{1F7E2} ':'\u26AA ')+nome;
+    if(id===atual)b.className='ativo';
+    b.onclick=()=>abrir(id);
+    $('amigos').append(b);
+  }
+}
+function desenharMsgs(){
+  $('msgs').textContent='';
+  for(const m of historico[atual]||[]){
+    const d=document.createElement('div');
+    d.className='m'+(m.minha?' minha':''); d.textContent=m.txt;
+    $('msgs').append(d);
+  }
+  $('msgs').scrollTop=$('msgs').scrollHeight;
+}
+function guardar(id,txt,minha){(historico[id]??=[]).push({txt,minha}); if(id===atual)desenharMsgs();}
+
+function ligarFio(c){
+  c.on('open',()=>{conexoes[c.peer]=c; c.send({t:'oi',nome:meuNome}); desenharAmigos();});
+  c.on('data',d=>{
+    if(d.t==='oi'){
+      const nome=String(d.nome).slice(0,20);
+      if(!amigos[c.peer]){
+        if(!confirm(nome+' ('+c.peer+') quer ser seu amigo. Aceita?'))return c.close();
+        amigos[c.peer]=nome; salvar('bb_amigos',amigos);
+      }else if(amigos[c.peer]===c.peer){
+        amigos[c.peer]=nome; salvar('bb_amigos',amigos);
+      }
+      desenharAmigos();
+    }
+    if(!amigos[c.peer])return;
+    if(d.t==='msg'){guardar(c.peer,String(d.txt),false); if(c.peer!==atual)$('status').textContent='Mensagem nova de '+amigos[c.peer];}
+    if(d.t==='fim'&&chamada?.peer===c.peer)encerrar();
+  });
+  c.on('close',()=>{if(conexoes[c.peer]===c)delete conexoes[c.peer]; desenharAmigos();});
+}
+function conectar(id){if(!conexoes[id]?.open)ligarFio(peer.connect(id,{reliable:true}));}
+function abrir(id){atual=id; conectar(id); desenharAmigos(); desenharMsgs();}
+
+$('add').onclick=()=>{
+  const id=(prompt('Cole o c\u00F3digo do amigo:')||'').trim().toLowerCase();
+  if(!id||id===meuId)return;
+  amigos[id]=amigos[id]||id; salvar('bb_amigos',amigos); abrir(id);
+};
+$('copiar').onclick=()=>navigator.clipboard.writeText(meuId).then(()=>$('status').textContent='C\u00F3digo copiado!');
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  const txt=$('texto').value.trim();
+  if(!txt)return;
+  if(!conexoes[atual]?.open){$('status').textContent='Escolha um amigo que esteja online';return;}
+  conexoes[atual].send({t:'msg',txt}); guardar(atual,txt,true); $('texto').value='';
+};
+
+function telaPreta(){
+  const c=Object.assign(document.createElement('canvas'),{width:320,height:240});
+  c.getContext('2d').fillRect(0,0,320,240);
+  return c.captureStream(1).getVideoTracks()[0];
+}
+async function pegarMidia(){
+  try{local=await navigator.mediaDevices.getUserMedia({audio:true,video:true});}
+  catch(e){
+    local=await navigator.mediaDevices.getUserMedia({audio:true});
+    local.addTrack(telaPreta());
+  }
+  camera=local.getVideoTracks()[0];
+  $('eu').srcObject=local;
+}
+function mostrar(c){
+  chamada=c;
+  $('videos').style.display='block'; $('controles').style.display='flex';
+  c.on('stream',s=>$('longe').srcObject=s);
+  c.on('close',()=>{if(chamada===c)encerrar();});
+}
+function encerrar(){
+  const c=chamada; chamada=null; c?.close();
+  local?.getTracks().forEach(t=>t.stop()); camera?.stop(); local=camera=null;
+  $('longe').srcObject=$('eu').srcObject=null;
+  $('videos').style.display=$('controles').style.display='none';
+  $('mic').textContent='Mutar';
+}
+$('ligar').onclick=async()=>{
+  if(chamada||!conexoes[atual]?.open){$('status').textContent='Escolha um amigo online';return;}
+  try{await pegarMidia();}catch(e){return alert('Libere o microfone pra ligar!');}
+  mostrar(peer.call(atual,local));
+};
+peer.on('call',async c=>{
+  if(!amigos[c.peer]||chamada||!confirm(amigos[c.peer]+' est\u00E1 ligando. Atender?')){
+    conexoes[c.peer]?.send({t:'fim'}); return c.close();
+  }
+  try{await pegarMidia();}catch(e){conexoes[c.peer]?.send({t:'fim'}); return alert('Libere o microfone pra atender!');}
+  mostrar(c); c.answer(local);
+});
+$('desligar').onclick=()=>{conexoes[chamada?.peer]?.send({t:'fim'}); encerrar();};
+$('mic').onclick=()=>{
+  const a=local?.getAudioTracks()[0]; if(!a)return;
+  a.enabled=!a.enabled; $('mic').textContent=a.enabled?'Mutar':'Desmutar';
+};
+const trocarVideo=t=>chamada?.peerConnection.getSenders().find(s=>s.track?.kind==='video')?.replaceTrack(t);
+$('tela').onclick=async()=>{
+  if(!navigator.mediaDevices.getDisplayMedia)return alert('O navegador do celular n\u00E3o deixa compartilhar a tela. Use no PC!');
+  try{
+    const t=(await navigator.mediaDevices.getDisplayMedia({video:true})).getVideoTracks()[0];
+    if(!chamada)return t.stop();
+    await trocarVideo(t);
+    t.onended=()=>{if(camera)trocarVideo(camera);};
+  }catch(e){}
+};
+setInterval(()=>Object.keys(amigos).forEach(id=>{if(!conexoes[id])$('status').textContent.startsWith('Online')&&id===atual&&conectar(id)}),8000);
+desenharAmigos();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
+
+{"name":"Bomba Bahiana","short_name":"Bomba","lang":"pt-BR","start_url":"./","scope":"./","display":"standalone","background_color":"#1b1020","theme_color":"#1b1020",
+"icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]}
+
+const CACHE='bomba-v1';
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','index.html','manifest.json','icon-192.png','icon-512.png']))));
+self.addEventListener('fetch',e=>{
+  if(new URL(e.request.url).origin!==location.origin) return;
+  e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));
+});
