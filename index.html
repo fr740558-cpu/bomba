@@ -3,176 +3,271 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#1b1020">
+<meta name="theme-color" content="#1f2c34">
 <title>Bomba Bahiana</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box}
-body{margin:0;height:100dvh;display:flex;flex-direction:column;font-family:Segoe UI,Roboto,sans-serif;background:#1b1020;color:#fff}
-header{padding:12px 16px;background:#2a1831}
-h1{margin:0 0 6px;font-size:20px;color:#ffb000}
-input{padding:12px;border:0;border-radius:20px;font-size:16px;min-width:0;flex:1}
-button{padding:10px 14px;border:0;border-radius:20px;background:#ff5a1f;color:#fff;font-size:15px;cursor:pointer}
-.linha{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-#amigos{display:flex;gap:8px;overflow-x:auto;padding:8px 16px;min-height:54px}
-#amigos button{background:#3b2745;white-space:nowrap}
-#amigos button.ativo{background:#ffb000;color:#000}
-#videos{display:none;position:relative;background:#000;height:45dvh}
+[hidden]{display:none!important}
+body{margin:0;height:100dvh;font-family:Segoe UI,Roboto,sans-serif;background:#0b141a;color:#e9edef}
+section{height:100dvh;display:flex;flex-direction:column;max-width:700px;margin:auto}
+header{display:flex;gap:10px;align-items:center;padding:12px;background:#1f2c34}
+header b{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+input{padding:12px 16px;border:0;border-radius:22px;font-size:16px;background:#2a3942;color:#fff;min-width:0}
+button{padding:10px 14px;border:0;border-radius:22px;background:#ff5a1f;color:#fff;font-size:15px;cursor:pointer}
+#login{justify-content:center;gap:12px;padding:24px;text-align:center}
+#lista{flex:1;overflow-y:auto}
+.contato{display:flex;gap:12px;align-items:center;padding:12px;border-bottom:1px solid #1f2c34;cursor:pointer}
+.bola{width:46px;height:46px;border-radius:50%;background:#ff5a1f;display:grid;place-items:center;font-size:20px;flex:none}
+.contato div:nth-child(2){flex:1;min-width:0}
+.contato small{display:block;color:#8696a0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
+.m{padding:7px 10px;border-radius:10px;background:#1f2c34;align-self:flex-start;max-width:80%;overflow-wrap:anywhere;white-space:pre-wrap}
+.m.minha{background:#005c4b;align-self:flex-end}
+.m small{color:#a8b5bc;font-size:11px;margin-left:8px}
+form{display:flex;gap:8px;padding:10px}
+form input{flex:1}
+#toque,#chamada{position:fixed;inset:0;background:#0b141af5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:2}
+#videos{position:relative;width:100%;height:70dvh;background:#000}
 #longe{width:100%;height:100%;object-fit:contain}
-#eu{position:absolute;right:8px;bottom:8px;width:28%;max-width:160px;border-radius:10px;background:#333}
-#controles{display:none;justify-content:center;padding:8px}
-#msgs{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:6px}
-.m{padding:8px 12px;border-radius:14px;background:#3b2745;align-self:flex-start;max-width:80%;overflow-wrap:anywhere}
-.m.minha{background:#ff5a1f;align-self:flex-end}
-form{display:flex;gap:8px;padding:10px 16px}
+#euv{position:absolute;right:8px;bottom:8px;width:28%;max-width:160px;border-radius:10px;background:#333}
 </style>
 </head>
 <body>
-<header>
+<section id="login">
 <h1>&#128163; Bomba Bahiana</h1>
-<div class="linha"><span>Seu c&#243;digo: <b id="meu">...</b></span><button id="copiar">Copiar</button><button id="add">+ Amigo</button></div>
-<small id="status">Conectando...</small>
-</header>
-<div id="amigos"></div>
-<div id="videos"><video id="longe" autoplay playsinline></video><video id="eu" autoplay playsinline muted></video></div>
-<div id="controles" class="linha">
-<button id="mic">Mutar</button><button id="tela">Compartilhar tela</button><button id="desligar">Desligar</button>
-</div>
-<div class="linha" style="padding:0 16px"><button id="ligar">&#128222; Ligar</button></div>
+<input id="nome" placeholder="Apelido (só pra criar conta)" maxlength="20">
+<input id="email" type="email" placeholder="E-mail">
+<input id="senha" type="password" placeholder="Senha (mínimo 6)">
+<button id="entrar">Entrar</button>
+<button id="criar">Criar conta</button>
+<small id="erro"></small>
+</section>
+<section id="inicio" hidden>
+<header><b id="eu"></b><button id="add">+ Amigo</button><button id="sair">Sair</button></header>
+<div id="lista"></div>
+</section>
+<section id="conversa" hidden>
+<header><button id="voltar">&#8592;</button><b id="com"></b><button id="ligar">&#128222; Ligar</button></header>
 <div id="msgs"></div>
-<form id="form"><input id="texto" placeholder="Manda a braba..." autocomplete="off"><button>Enviar</button></form>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script>
+<form id="form"><input id="texto" placeholder="Mensagem" autocomplete="off" maxlength="2000"><button>Enviar</button></form>
+</section>
+<div id="toque" hidden><h2 id="quem"></h2><div><button id="atender" style="background:#168a3a">Atender</button> <button id="recusar" style="background:#c62828">Recusar</button></div></div>
+<div id="chamada" hidden>
+<b id="estado"></b>
+<div id="videos"><video id="longe" autoplay playsinline></video><video id="euv" autoplay playsinline muted></video></div>
+<div><button id="mic">Mutar</button> <button id="tela">Compartilhar tela</button> <button id="desligar" style="background:#c62828">Desligar</button></div>
+</div>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
+import {getFirestore,doc,collection,getDoc,setDoc,updateDoc,deleteDoc,addDoc,onSnapshot,query,orderBy,limitToLast,writeBatch,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
+
+const app=initializeApp({
+  apiKey:"AIzaSyDS61R77Z1qc9svIPiGbng3MdLPpgYJybQ",
+  authDomain:"bombabahiana-ae3b1.firebaseapp.com",
+  projectId:"bombabahiana-ae3b1",
+  storageBucket:"bombabahiana-ae3b1.firebasestorage.app",
+  messagingSenderId:"403681008775",
+  appId:"1:403681008775:web:d283ee7b2c6e036d9e2c22"
+});
+const auth=getAuth(app), db=getFirestore(app);
 const $=id=>document.getElementById(id);
-const ler=(k,p)=>{try{return JSON.parse(localStorage.getItem(k))??p}catch(e){return p}};
-const salvar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const novoCodigo=()=>'bb-'+Math.random().toString(36).slice(2,8);
-const meuId=ler('bb_id',null)||novoCodigo(); salvar('bb_id',meuId);
-const meuNome=ler('bb_nome',null)||(prompt('Qual seu apelido?')||'Sem nome').slice(0,20); salvar('bb_nome',meuNome);
-let amigos=ler('bb_amigos',{}), atual=null, chamada=null, local=null, camera=null;
-const conexoes={}, historico={};
-$('meu').textContent=meuId;
+const el=(tag,txt,cls)=>{const e=document.createElement(tag); if(txt!=null)e.textContent=txt; if(cls)e.className=cls; return e;};
+const falhou=e=>{console.error(e); alert('Deu ruim: '+(e.code||e.message));};
 
-const peer=new Peer(meuId,window.BB_SERVIDOR);
-peer.on('open',()=>$('status').textContent='Online como '+meuNome);
-peer.on('disconnected',()=>{$('status').textContent='Reconectando...';setTimeout(()=>{if(!peer.destroyed)peer.reconnect()},3000)});
-peer.on('error',e=>$('status').textContent=e.type==='peer-unavailable'?'Amigo offline':'Erro: '+e.type);
-peer.on('connection',ligarFio);
+let eu=null, contatos={}, atual=null, paraSair=[], pararMsgs=null;
+const tela=id=>['login','inicio','conversa'].forEach(t=>$(t).hidden=t!==id);
+const chatId=o=>[eu.uid,o].sort().join('_');
+const contato=(dono,outro)=>doc(db,'users',dono,'contatos',outro);
 
-function desenharAmigos(){
-  $('amigos').textContent='';
-  for(const [id,nome] of Object.entries(amigos)){
-    const b=document.createElement('button');
-    b.textContent=(conexoes[id]?.open?'\u{1F7E2} ':'\u26AA ')+nome;
-    if(id===atual)b.className='ativo';
-    b.onclick=()=>abrir(id);
-    $('amigos').append(b);
-  }
-}
-function desenharMsgs(){
-  $('msgs').textContent='';
-  for(const m of historico[atual]||[]){
-    const d=document.createElement('div');
-    d.className='m'+(m.minha?' minha':''); d.textContent=m.txt;
-    $('msgs').append(d);
-  }
-  $('msgs').scrollTop=$('msgs').scrollHeight;
-}
-function guardar(id,txt,minha){(historico[id]??=[]).push({txt,minha}); if(id===atual)desenharMsgs();}
-
-function ligarFio(c){
-  c.on('open',()=>{conexoes[c.peer]=c; c.send({t:'oi',nome:meuNome}); desenharAmigos();});
-  c.on('data',d=>{
-    if(d.t==='oi'){
-      const nome=String(d.nome).slice(0,20);
-      if(!amigos[c.peer]){
-        if(!confirm(nome+' ('+c.peer+') quer ser seu amigo. Aceita?'))return c.close();
-        amigos[c.peer]=nome; salvar('bb_amigos',amigos);
-      }else if(amigos[c.peer]===c.peer){
-        amigos[c.peer]=nome; salvar('bb_amigos',amigos);
-      }
-      desenharAmigos();
-    }
-    if(!amigos[c.peer])return;
-    if(d.t==='msg'){guardar(c.peer,String(d.txt),false); if(c.peer!==atual)$('status').textContent='Mensagem nova de '+amigos[c.peer];}
-    if(d.t==='fim'&&chamada?.peer===c.peer)encerrar();
-  });
-  c.on('close',()=>{if(conexoes[c.peer]===c)delete conexoes[c.peer]; desenharAmigos();});
-}
-function conectar(id){if(!conexoes[id]?.open)ligarFio(peer.connect(id,{reliable:true}));}
-function abrir(id){atual=id; conectar(id); desenharAmigos(); desenharMsgs();}
-
-$('add').onclick=()=>{
-  const id=(prompt('Cole o c\u00F3digo do amigo:')||'').trim().toLowerCase();
-  if(!id||id===meuId)return;
-  amigos[id]=amigos[id]||id; salvar('bb_amigos',amigos); abrir(id);
+const erros={'auth/invalid-credential':'E-mail ou senha errados','auth/email-already-in-use':'Esse e-mail já tem conta','auth/weak-password':'Senha muito curta','auth/invalid-email':'E-mail inválido'};
+const mostrarErro=e=>$('erro').textContent=erros[e.code]||('Deu ruim: '+(e.code||e.message));
+let criando=false;
+$('entrar').onclick=()=>signInWithEmailAndPassword(auth,$('email').value.trim(),$('senha').value).catch(mostrarErro);
+$('criar').onclick=async()=>{
+  const nome=$('nome').value.trim();
+  if(!nome)return $('erro').textContent='Escreve um apelido';
+  criando=true;
+  try{
+    const {user}=await createUserWithEmailAndPassword(auth,$('email').value.trim(),$('senha').value);
+    await updateProfile(user,{displayName:nome});
+    await entrou(user);
+  }catch(e){mostrarErro(e);}
+  criando=false;
 };
-$('copiar').onclick=()=>navigator.clipboard.writeText(meuId).then(()=>$('status').textContent='C\u00F3digo copiado!');
+$('sair').onclick=async()=>{await encerrar(); await signOut(auth);};
+
+onAuthStateChanged(auth,u=>{
+  if(!u){paraSair.forEach(f=>f()); paraSair=[]; pararMsgs?.(); pararMsgs=null; eu=null; contatos={}; atual=null; tela('login'); return;}
+  if(!criando)entrou(u).catch(mostrarErro);
+});
+
+async function entrou(u){
+  eu=u; const nome=u.displayName||u.email.split('@')[0];
+  await setDoc(doc(db,'emails',u.email.toLowerCase()),{uid:u.uid,nome});
+  $('eu').textContent=nome; $('erro').textContent=''; $('senha').value=''; tela('inicio');
+  paraSair.forEach(f=>f());
+  paraSair=[
+    onSnapshot(collection(db,'users',u.uid,'contatos'),s=>{contatos={}; s.forEach(d=>contatos[d.id]=d.data()); desenharContatos(); if(atual&&contatos[atual]?.status!=='aceito')voltar();},falhou),
+    onSnapshot(doc(db,'calls',u.uid),chegouChamada,falhou)
+  ];
+}
+
+function desenharContatos(){
+  $('lista').textContent='';
+  if(!Object.keys(contatos).length)$('lista').append(el('p','Toque em + Amigo e coloque o e-mail dele.','contato'));
+  for(const [id,c] of Object.entries(contatos)){
+    const linha=el('div',null,'contato'), info=el('div');
+    info.append(el('b',c.nome),el('small',c.status==='pedido'?'Quer ser seu amigo ('+c.email+')':c.status==='enviado'?'Esperando aceitar...':c.email));
+    linha.append(el('span',c.nome[0].toUpperCase(),'bola'),info);
+    if(c.status==='pedido'){
+      const sim=el('button','Aceitar'), nao=el('button','Recusar');
+      sim.onclick=()=>aceitar(id).catch(falhou);
+      nao.onclick=()=>{const b=writeBatch(db); b.delete(contato(eu.uid,id)); b.delete(contato(id,eu.uid)); b.commit().catch(falhou);};
+      linha.append(sim,nao);
+    }else if(c.status==='aceito')linha.onclick=()=>abrir(id);
+    $('lista').append(linha);
+  }
+}
+function aceitar(id){
+  const b=writeBatch(db);
+  b.update(contato(eu.uid,id),{status:'aceito'});
+  b.update(contato(id,eu.uid),{status:'aceito'});
+  return b.commit();
+}
+$('add').onclick=async()=>{
+  const email=(prompt('E-mail do amigo:')||'').trim().toLowerCase();
+  if(!email||email===eu.email.toLowerCase())return;
+  try{
+    const achou=await getDoc(doc(db,'emails',email));
+    if(!achou.exists())return alert('Ninguém com esse e-mail criou conta ainda.');
+    const {uid,nome}=achou.data(), c=contatos[uid];
+    if(c?.status==='pedido')return await aceitar(uid);
+    if(c)return alert('Já está na sua lista!');
+    const b=writeBatch(db);
+    b.set(contato(eu.uid,uid),{nome,email,status:'enviado'});
+    b.set(contato(uid,eu.uid),{nome:eu.displayName||eu.email.split('@')[0],email:eu.email.toLowerCase(),status:'pedido'});
+    await b.commit();
+    alert('Pedido enviado!');
+  }catch(e){falhou(e);}
+};
+
+function voltar(){pararMsgs?.(); pararMsgs=null; atual=null; tela('inicio');}
+$('voltar').onclick=voltar;
+function abrir(id){
+  pararMsgs?.(); atual=id; $('com').textContent=contatos[id].nome; $('msgs').textContent=''; tela('conversa');
+  const q=query(collection(db,'chats',chatId(id),'msgs'),orderBy('em'),limitToLast(100));
+  pararMsgs=onSnapshot(q,s=>{
+    $('msgs').textContent='';
+    s.forEach(d=>{
+      const m=d.data({serverTimestamps:'estimate'}), minha=m.de===eu.uid;
+      const balao=el('div',m.txt,'m'+(minha?' minha':''));
+      const hora=m.em?.toDate().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})||'';
+      balao.append(el('small',hora+(minha?(m.lida?' ✓✓':' ✓'):'')));
+      $('msgs').append(balao);
+      if(!minha&&!m.lida&&!document.hidden)updateDoc(d.ref,{lida:true}).catch(()=>{});
+    });
+    $('msgs').scrollTop=$('msgs').scrollHeight;
+  },falhou);
+}
 $('form').onsubmit=e=>{
   e.preventDefault();
-  const txt=$('texto').value.trim();
-  if(!txt)return;
-  if(!conexoes[atual]?.open){$('status').textContent='Escolha um amigo que esteja online';return;}
-  conexoes[atual].send({t:'msg',txt}); guardar(atual,txt,true); $('texto').value='';
+  const txt=$('texto').value.trim(); if(!txt||!atual)return;
+  $('texto').value='';
+  addDoc(collection(db,'chats',chatId(atual),'msgs'),{de:eu.uid,txt,em:serverTimestamp(),lida:false}).catch(falhou);
 };
+
+// ligação: o convite e a resposta passam pelo Firestore, o áudio e vídeo vão direto
+let pc=null, local=null, camera=null, sala=null, idChamada=null, pararSala=null, convite=null, relogio=null;
 
 function telaPreta(){
   const c=Object.assign(document.createElement('canvas'),{width:320,height:240});
   c.getContext('2d').fillRect(0,0,320,240);
   return c.captureStream(1).getVideoTracks()[0];
 }
-async function pegarMidia(){
+async function preparar(){
   try{local=await navigator.mediaDevices.getUserMedia({audio:true,video:true});}
-  catch(e){
-    local=await navigator.mediaDevices.getUserMedia({audio:true});
-    local.addTrack(telaPreta());
-  }
-  camera=local.getVideoTracks()[0];
-  $('eu').srcObject=local;
+  catch(e){local=await navigator.mediaDevices.getUserMedia({audio:true}); local.addTrack(telaPreta());}
+  camera=local.getVideoTracks()[0]; $('euv').srcObject=local;
+  pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+  local.getTracks().forEach(t=>pc.addTrack(t,local));
+  pc.ontrack=e=>$('longe').srcObject=e.streams[0];
+  pc.onconnectionstatechange=()=>{
+    if(pc?.connectionState==='connected'){$('estado').textContent='Em ligação'; clearTimeout(relogio);}
+    if(pc?.connectionState==='failed')$('estado').textContent='A rede bloqueou a chamada. Tentem no Wi-Fi!';
+  };
+  $('chamada').hidden=false;
 }
-function mostrar(c){
-  chamada=c;
-  $('videos').style.display='block'; $('controles').style.display='flex';
-  c.on('stream',s=>$('longe').srcObject=s);
-  c.on('close',()=>{if(chamada===c)encerrar();});
-}
-function encerrar(){
-  const c=chamada; chamada=null; c?.close();
-  local?.getTracks().forEach(t=>t.stop()); camera?.stop(); local=camera=null;
-  $('longe').srcObject=$('eu').srcObject=null;
-  $('videos').style.display=$('controles').style.display='none';
-  $('mic').textContent='Mutar';
-}
-$('ligar').onclick=async()=>{
-  if(chamada||!conexoes[atual]?.open){$('status').textContent='Escolha um amigo online';return;}
-  try{await pegarMidia();}catch(e){return alert('Libere o microfone pra ligar!');}
-  mostrar(peer.call(atual,local));
-};
-peer.on('call',async c=>{
-  if(!amigos[c.peer]||chamada||!confirm(amigos[c.peer]+' est\u00E1 ligando. Atender?')){
-    conexoes[c.peer]?.send({t:'fim'}); return c.close();
-  }
-  try{await pegarMidia();}catch(e){conexoes[c.peer]?.send({t:'fim'}); return alert('Libere o microfone pra atender!');}
-  mostrar(c); c.answer(local);
+// espera juntar os caminhos de rede (ou no máximo 3s)
+const caminhos=()=>new Promise(ok=>{
+  if(pc.iceGatheringState==='complete')return ok();
+  pc.addEventListener('icegatheringstatechange',()=>pc.iceGatheringState==='complete'&&ok());
+  setTimeout(ok,3000);
 });
-$('desligar').onclick=()=>{conexoes[chamada?.peer]?.send({t:'fim'}); encerrar();};
-$('mic').onclick=()=>{
-  const a=local?.getAudioTracks()[0]; if(!a)return;
-  a.enabled=!a.enabled; $('mic').textContent=a.enabled?'Mutar':'Desmutar';
+
+$('ligar').onclick=async()=>{
+  if(pc||convite)return;
+  const alvo=atual;
+  try{await preparar();}catch(e){await encerrar(); return alert('Libere o microfone pra ligar!');}
+  try{
+    $('estado').textContent='Chamando '+contatos[alvo].nome+'...';
+    await pc.setLocalDescription(await pc.createOffer()); await caminhos();
+    sala=doc(db,'calls',alvo); idChamada=String(Date.now())+Math.random();
+    await setDoc(sala,{id:idChamada,de:eu.uid,offer:pc.localDescription.sdp,em:serverTimestamp()});
+    pararSala=onSnapshot(sala,async s=>{
+      const d=s.data();
+      if(!d||d.id!==idChamada)return encerrar(false);
+      if(d.answer&&pc&&!pc.currentRemoteDescription)await pc.setRemoteDescription({type:'answer',sdp:d.answer});
+    },()=>encerrar(false));
+    relogio=setTimeout(()=>encerrar(),45000);
+  }catch(e){sala=null; await encerrar(); alert('Não deu pra ligar. Ele pode estar em outra chamada.');}
 };
-const trocarVideo=t=>chamada?.peerConnection.getSenders().find(s=>s.track?.kind==='video')?.replaceTrack(t);
+
+function chegouChamada(s){
+  const d=s.data();
+  if(convite&&d?.id!==convite.id){convite=null; $('toque').hidden=true;}
+  if(!d){if(sala&&sala.id===eu.uid)encerrar(false); return;}
+  const idade=Date.now()-(d.em?.toMillis()??Date.now());
+  if(!d.answer&&!pc&&contatos[d.de]?.status!=='pedido'&&idade<60000){
+    convite=d; $('quem').textContent='📞 '+(contatos[d.de]?.nome||'Alguém')+' está ligando!'; $('toque').hidden=false;
+    navigator.vibrate?.([500,300,500,300,500]);
+  }
+}
+$('atender').onclick=async()=>{
+  const d=convite; if(!d)return;
+  convite=null; $('toque').hidden=true;
+  sala=doc(db,'calls',eu.uid); idChamada=d.id;
+  try{
+    await preparar(); $('estado').textContent='Conectando...';
+    await pc.setRemoteDescription({type:'offer',sdp:d.offer});
+    await pc.setLocalDescription(await pc.createAnswer()); await caminhos();
+    await updateDoc(sala,{answer:pc.localDescription.sdp});
+  }catch(e){await encerrar(); alert('Não deu pra atender. Confira o microfone.');}
+};
+$('recusar').onclick=()=>{convite=null; $('toque').hidden=true; deleteDoc(doc(db,'calls',eu.uid)).catch(falhou);};
+
+async function encerrar(apagar=true){
+  const s=sala; sala=null; idChamada=null;
+  clearTimeout(relogio); pararSala?.(); pararSala=null;
+  pc?.close(); pc=null;
+  local?.getTracks().forEach(t=>t.stop()); camera?.stop(); local=camera=null;
+  $('longe').srcObject=$('euv').srcObject=null; $('chamada').hidden=true; $('mic').textContent='Mutar';
+  if(s&&apagar)await deleteDoc(s).catch(()=>{});
+}
+$('desligar').onclick=()=>encerrar();
+$('mic').onclick=()=>{const a=local?.getAudioTracks()[0]; if(!a)return; a.enabled=!a.enabled; $('mic').textContent=a.enabled?'Mutar':'Desmutar';};
+const trocarVideo=t=>pc?.getSenders().find(x=>x.track?.kind==='video')?.replaceTrack(t);
 $('tela').onclick=async()=>{
-  if(!navigator.mediaDevices.getDisplayMedia)return alert('O navegador do celular n\u00E3o deixa compartilhar a tela. Use no PC!');
+  if(!navigator.mediaDevices.getDisplayMedia)return alert('O navegador do celular não deixa compartilhar a tela. Use no PC!');
   try{
     const t=(await navigator.mediaDevices.getDisplayMedia({video:true})).getVideoTracks()[0];
-    if(!chamada)return t.stop();
+    if(!pc)return t.stop();
     await trocarVideo(t);
     t.onended=()=>{if(camera)trocarVideo(camera);};
   }catch(e){}
 };
-setInterval(()=>Object.keys(amigos).forEach(id=>{if(!conexoes[id])$('status').textContent.startsWith('Online')&&id===atual&&conectar(id)}),8000);
-desenharAmigos();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body>
